@@ -128,3 +128,7 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+
+# Documentos de migración y planes
+ESTADO_MIGRACION.md
+plan_fases_1_2.md

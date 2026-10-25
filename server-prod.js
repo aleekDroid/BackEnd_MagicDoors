@@ -1,4 +1,4 @@
-// server-prod.js (En la raíz del repositorio)
+// server-prod.js
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -10,17 +10,19 @@ app.use(cors());
 app.use(express.json());
 
 // 2. Importamos las rutas directamente desde las carpetas de tus microservicios
-const usuariosRoutes = require('./servicio-usuarios/src/routes/usuariosRoutes');
-const aulasRoutes    = require('./servicio-aulas/src/routes/aulasRoutes');
-const materiasRoutes = require('./servicio-aulas/src/routes/materiasRoutes');
-const gruposRoutes   = require('./servicio-aulas/src/routes/gruposRoutes');
+const usuariosRoutes  = require('./servicio-usuarios/src/routes/usuariosRoutes');
+const aulasRoutes     = require('./servicio-aulas/src/routes/aulasRoutes');
+const edificiosRoutes = require('./servicio-aulas/src/routes/edificiosRoutes');
+const materiasRoutes  = require('./servicio-aulas/src/routes/materiasRoutes');
+const gruposRoutes    = require('./servicio-aulas/src/routes/gruposRoutes');
 const { cierreAutomatico } = require('./servicio-aulas/src/controllers/aulasController');
 
 // 3. Montamos TODO bajo /api (¡Esto reemplaza a tu API Gateway!)
-app.use('/api/usuarios', usuariosRoutes);
-app.use('/api/aulas',    aulasRoutes);
-app.use('/api/materias', materiasRoutes);
-app.use('/api/grupos',   gruposRoutes);
+app.use('/api/usuarios',  usuariosRoutes);
+app.use('/api/aulas',     aulasRoutes);
+app.use('/api/edificios', edificiosRoutes);
+app.use('/api/materias',  materiasRoutes);
+app.use('/api/grupos',    gruposRoutes);
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', modo: 'fusion-produccion' }));
 
