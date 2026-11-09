@@ -1,7 +1,6 @@
 // src/controllers/dashboardController.js
 const pool = require('../config/db');
-
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
+const { ejecutarRespaldoYPurga, listarArchivosRespaldo } = require('../services/logBackupService');
 
 const toInt = (value) => parseInt(value, 10) || 0;
 
@@ -235,6 +234,30 @@ exports.obtenerAnalitica = async (req, res) => {
         });
     } catch (error) {
         console.error('[dashboard] obtenerAnalitica error:', error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// ─── POST /api/dashboard/backups/run (admin) ──────────────────────────────────
+exports.ejecutarRespaldoManual = async (req, res) => {
+    try {
+        const diasRetencion = parseInt(req.body.diasRetencion, 10) || 60;
+        const resultado = await ejecutarRespaldoYPurga(diasRetencion);
+        res.json({
+            mensaje: 'Proceso de respaldo y depuración completado exitosamente',
+            resultado,
+        });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+// ─── GET /api/dashboard/backups (admin) ───────────────────────────────────────
+exports.listarRespaldos = async (req, res) => {
+    try {
+        const archivos = listarArchivosRespaldo();
+        res.json({ archivos });
+    } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };

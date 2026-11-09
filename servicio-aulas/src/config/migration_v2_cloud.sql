@@ -146,6 +146,20 @@ FROM registro_accesos ra
 JOIN aulas a ON a.id = ra.aula_id
 WHERE ra.accion = 'denegado';
 
+-- ── Histórico Resumido de Accesos ────────────────────────────
+CREATE TABLE IF NOT EXISTS historico_accesos_diario (
+    id              SERIAL PRIMARY KEY,
+    fecha           DATE NOT NULL,
+    aula_id         INTEGER REFERENCES aulas(id) ON DELETE CASCADE,
+    edificio_id     INTEGER REFERENCES edificios(id) ON DELETE CASCADE,
+    total_exitosos  INTEGER DEFAULT 0,
+    total_denegados INTEGER DEFAULT 0,
+    hora_pico       INTEGER,
+    creado_en       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(fecha, aula_id)
+);
+
+
 
 -- ============================================================
 -- SEED DATA
