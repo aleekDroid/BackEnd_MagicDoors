@@ -1,21 +1,9 @@
 // src/config/db.js (Servicio Usuarios - DB Unificada)
 require('dotenv').config();
 const { Pool } = require('pg');
+const databaseConfig = require('../../../config/database');
 
-const poolConfig = process.env.DATABASE_URL 
-    ? { 
-        connectionString: process.env.DATABASE_URL,
-        ssl: { rejectUnauthorized: false } 
-      }
-    : {
-        user:     process.env.DB_USER     || 'postgres',
-        host:     process.env.DB_HOST     || 'localhost',
-        database: process.env.DB_NAME     || 'magic_doors',
-        password: process.env.DB_PASSWORD || 'admin123',
-        port:     parseInt(process.env.DB_PORT) || 5432,
-    };
-
-const pool = new Pool(poolConfig);
+const pool = new Pool(databaseConfig());
 
 pool.connect()
   .then(client => {

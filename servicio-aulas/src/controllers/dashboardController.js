@@ -1,6 +1,6 @@
 // src/controllers/dashboardController.js
 const pool = require('../config/db');
-const { ejecutarRespaldoYPurga, listarArchivosRespaldo } = require('../services/logBackupService');
+const { listarArchivosRespaldo } = require('../services/logBackupService');
 
 const toInt = (value) => parseInt(value, 10) || 0;
 
@@ -240,16 +240,9 @@ exports.obtenerAnalitica = async (req, res) => {
 
 // ─── POST /api/dashboard/backups/run (admin) ──────────────────────────────────
 exports.ejecutarRespaldoManual = async (req, res) => {
-    try {
-        const diasRetencion = parseInt(req.body.diasRetencion, 10) || 60;
-        const resultado = await ejecutarRespaldoYPurga(diasRetencion);
-        res.json({
-            mensaje: 'Proceso de respaldo y depuración completado exitosamente',
-            resultado,
-        });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
+    res.status(503).json({
+        error: 'La purga de registros está deshabilitada hasta disponer de respaldos persistentes.',
+    });
 };
 
 // ─── GET /api/dashboard/backups (admin) ───────────────────────────────────────

@@ -3,6 +3,18 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 
+if (process.env.NODE_ENV === 'production') {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+        throw new Error('JWT_SECRET debe tener al menos 32 caracteres en producción');
+    }
+    if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) {
+        throw new Error('BREVO_API_KEY y BREVO_SENDER_EMAIL son obligatorios en producción');
+    }
+    if (!process.env.DATABASE_URL) {
+        throw new Error('DATABASE_URL es obligatoria en producción');
+    }
+}
+
 const app = express();
 
 // 1. Configuraciones globales
@@ -17,7 +29,6 @@ const materiasRoutes  = require('./servicio-aulas/src/routes/materiasRoutes');
 const gruposRoutes    = require('./servicio-aulas/src/routes/gruposRoutes');
 const dashboardRoutes = require('./servicio-aulas/src/routes/dashboardRoutes');
 const { cierreAutomatico } = require('./servicio-aulas/src/controllers/aulasController');
-const { ejecutarRespaldoYPurga } = require('./servicio-aulas/src/services/logBackupService');
 
 // 3. Montamos TODO bajo /api
 app.use('/api/usuarios',  usuariosRoutes);
@@ -34,11 +45,6 @@ setInterval(() => {
     if (new Date().getMinutes() === 10) cierreAutomatico();
 }, 60 * 1000); 
 cierreAutomatico();
-
-// Respaldo y depuración de logs exitosos cada 24 horas (Retención en caliente: 60 días)
-setInterval(() => {
-    ejecutarRespaldoYPurga(60).catch(err => console.error('[Cron] Error en respaldo de logs:', err.message));
-}, 24 * 60 * 60 * 1000);
 
 // 5. Levantamos el servidor en el puerto asignado
 const PORT = process.env.PORT || 3000;

@@ -2,6 +2,7 @@
 const pool = require('../config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { randomInt } = require('node:crypto');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secreto';
 
@@ -124,7 +125,7 @@ exports.login = async (req, res) => {
         }
 
         // 1. Generar código de 6 dígitos aleatorio
-        const codigo2FA = Math.floor(100000 + Math.random() * 900000).toString();
+        const codigo2FA = randomInt(100000, 1000000).toString();
 
         // 2. Guardar el código en la base de datos (expira en 10 minutos)
         await pool.query(
@@ -132,11 +133,10 @@ exports.login = async (req, res) => {
             [codigo2FA, usuario.id]
         );
 
-        console.log("🔍 Intentando enviar correo a:", usuario.email);
-        console.log("🔑 Usuario Brevo detectado:", process.env.BREVO_USER ? "SÍ HAY CORREO" : "VACÍO/UNDEFINED");
-        console.log("🔑 Password Brevo detectado:", process.env.BREVO_PASSWORD ? "SÍ HAY PASS" : "VACÍO/UNDEFINED");
-
         try {
+            if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) {
+                throw new Error('Falta configurar BREVO_API_KEY o BREVO_SENDER_EMAIL');
+            }
             const brevoUrl = 'https://api.brevo.com/v3/smtp/email';
             
             const response = await fetch(brevoUrl, {
@@ -146,12 +146,13 @@ exports.login = async (req, res) => {
                     'api-key': process.env.BREVO_API_KEY,
                     'content-type': 'application/json'
                 },
+                signal: AbortSignal.timeout(10000),
                 body: JSON.stringify({
-                    sender: { name: "Magic Doors", email: "sxrgiiovilchis@gmail.com" },
+                    sender: { name: "Magic Doors", email: process.env.BREVO_SENDER_EMAIL },
                     to: [{ email: usuario.email, name: usuario.nombre }],
                     subject: 'Tu código de acceso a Magic Doors 🔐',
                     htmlContent: `
-                        <h2>¡Hola ${usuario.nombre}!</h2>
+                        <h2>¡Hola!</h2>
                         <p>Alguien intentó iniciar sesión en tu cuenta. Usa el siguiente código para confirmar que eres tú:</p>
                         <h1 style="color: #27548a; letter-spacing: 5px;">${codigo2FA}</h1>
                         <p>Este código expira en 10 minutos.</p>
@@ -159,16 +160,14 @@ exports.login = async (req, res) => {
                 })
             });
 
-            if (response.ok) {
-                console.log(`[2FA] Correo enviado a ${usuario.email} vía API REST`);
-            } else {
-                const errorData = await response.json();
-                console.error("[2FA] Brevo API rechazó el envío:", errorData);
-                console.log(`MODO RESCATE: Entra con el código: ${codigo2FA}`);
-            }
+            if (!response.ok) throw new Error(`Brevo rechazó el envío (HTTP ${response.status})`);
         } catch (apiError) {
-            console.error("ERROR CRÍTICO DE FETCH:", apiError.message);
-            console.log(`MODO RESCATE: Entra con el código: ${codigo2FA}`);
+            console.error('[2FA] No se pudo enviar el correo:', apiError.message);
+            await pool.query(
+                'UPDATE usuarios SET codigo_2fa = NULL, expiracion_2fa = NULL WHERE id = $1 AND codigo_2fa = $2',
+                [usuario.id, codigo2FA]
+            );
+            return res.status(503).json({ mensaje: 'No se pudo enviar el código de acceso. Inténtalo más tarde.' });
         }
 
         res.json({ 
@@ -179,7 +178,7 @@ exports.login = async (req, res) => {
 
     } catch (error) {
         console.error("Error en login:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ mensaje: 'No se pudo iniciar sesión.' });
     }
 };
 
@@ -189,10 +188,10 @@ exports.verificar2FA = async (req, res) => {
 
     try {
         const result = await pool.query(
-            `SELECT u.*, r.nombre AS rol_nombre
-             FROM usuarios u
-             LEFT JOIN roles r ON u.rol_id = r.id
-             WHERE u.email = $1 AND u.codigo_2fa = $2 AND u.expiracion_2fa > NOW() AND u.activo = true`,
+            `UPDATE usuarios
+             SET codigo_2fa = NULL, expiracion_2fa = NULL
+             WHERE email = $1 AND codigo_2fa = $2 AND expiracion_2fa > NOW() AND activo = true
+             RETURNING *`,
             [email, codigo]
         );
 
@@ -201,9 +200,6 @@ exports.verificar2FA = async (req, res) => {
         }
 
         const usuario = result.rows[0];
-
-        // Limpia el código para que no se pueda reusar.
-        await pool.query(`UPDATE usuarios SET codigo_2fa = NULL, expiracion_2fa = NULL WHERE id = $1`, [usuario.id]);
 
         const token = jwt.sign(
             { id: usuario.id, rol_id: usuario.rol_id },
@@ -288,7 +284,7 @@ exports.listarProfesores = async (req, res) => {
                         u.activo, u.creado_en
                 FROM usuarios u
                 LEFT JOIN roles r ON u.rol_id = r.id
-                WHERE u.rol_id != 1  -- not admin
+                WHERE u.rol_id = 2
                 ORDER BY u.nombre ASC`
         );
         res.json(result.rows);

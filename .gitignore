@@ -58,9 +58,11 @@ jspm_packages/
 
 # dotenv environment variables file
 .env
-.env.test
-.env.local
-.env.production
+.env.*
+!.env.example
+
+# Local database backups can contain personal data
+backups/
 
 # parcel-bundler cache
 .cache
