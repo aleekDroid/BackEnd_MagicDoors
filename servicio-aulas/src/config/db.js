@@ -1,29 +1,16 @@
-// src/config/db.js (Servicio Aulas)
+// src/config/db.js (Servicio Aulas - DB Unificada)
 require('dotenv').config();
 const { Pool } = require('pg');
+const databaseConfig = require('../../../config/database');
 
-// Recuperamos nuestra vacuna para Supabase
-const poolConfig = process.env.DATABASE_URL 
-    ? { 
-        connectionString: process.env.DATABASE_URL,
-        ssl: { rejectUnauthorized: false } 
-      }
-    : {
-        user:     process.env.DB_USER     || 'postgres',
-        host:     process.env.DB_HOST     || 'localhost',
-        database: process.env.DB_NAME     || 'DB_Aulas',
-        password: process.env.DB_PASSWORD || 'admin@',
-        port:     parseInt(process.env.DB_PORT) || 5432,
-    };
-
-const pool = new Pool(poolConfig);
+const pool = new Pool(databaseConfig());
 
 // Verify connection on startup
 pool.connect()
     .then(client => {
-        console.log('✅ Conectado a DB_Aulas');
+        console.log(`✅ Conectado a la base de datos unificada (${process.env.DB_NAME || 'magic_doors'}) [Servicio Aulas]`);
         client.release();
     })
-    .catch(err => console.error('❌ Error DB_Aulas:', err.message));
+    .catch(err => console.error('❌ Error DB (Aulas):', err.message));
 
 module.exports = pool;

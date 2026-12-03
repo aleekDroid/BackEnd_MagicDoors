@@ -6,11 +6,11 @@ const ctrl = require('../controllers/usuariosController');
 const { verificarToken, soloAdmin } = require('../middleware/authMiddleware');
 
 // ── Auth (public) ──────────────────────────────────────────────────────────────
-router.post('/registro', ctrl.registrar);
 router.post('/login',    ctrl.login);
 router.post('/verificar-2fa', ctrl.verificar2FA);
 
 // ── Usuarios CRUD (admin only) ─────────────────────────────────────────────────
+router.post('/registro',             verificarToken, soloAdmin, ctrl.registrar);
 router.get('/',                      verificarToken, soloAdmin, ctrl.listar);
 router.get('/roles',                 verificarToken, ctrl.listarRoles);
 router.get('/profesores',            verificarToken, ctrl.listarProfesores);
