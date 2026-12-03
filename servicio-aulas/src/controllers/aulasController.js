@@ -1,6 +1,6 @@
 // src/controllers/aulasController.js
 const pool = require('../config/db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('node:crypto');
 const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secreto';

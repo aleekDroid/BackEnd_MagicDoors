@@ -49,6 +49,12 @@ app.post('/verificar-2fa', controller.verificar2FA);
 const server = app.listen(0, '127.0.0.1');
 after(() => new Promise(resolve => server.close(resolve)));
 
+test('bcrypt conserva compatibilidad con contraseñas creadas con la versión anterior', async () => {
+    const hash = '$2b$04$bUc03078tLAsov7n4Rp9eOTnvMpZuSXX7Oah1/eQqK/FU2x1UHIY6';
+    assert.equal(await bcrypt.compare('bcrypt-compatibility-fixture', hash), true);
+    assert.equal(await bcrypt.compare('otra-contraseña', hash), false);
+});
+
 test('el segundo factor solo se entrega por Brevo y se consume una vez', async () => {
     await new Promise(resolve => server.listening ? resolve() : server.once('listening', resolve));
     const root = `http://127.0.0.1:${server.address().port}`;
